@@ -99,7 +99,7 @@ Finally, modify `index.html` so that it uses this variable to show and hide a me
 
 You should now be able to (briefly) see the loading message as the comic is loaded.
 
-## Additional information about the comic
+## Showing additional information about the comic
 
 We should show some additional information about the comic. We can do this just inside of `index.html`:
 
@@ -155,4 +155,152 @@ This property simply translates the numeric representation of the month to a str
 
 Your code should now show the comic title, number, and date.
 
-## 
+## Navigating with buttons
+
+We would like to be able to navigate to comics written on other days. To do this, add some buttons to `index.html`:
+
+```
+      <p>
+	<button v-on:click="previousComic">Previous</button>
+	<button v-on:click="nextComic">Next</button>
+      </p>
+```
+To make these buttons work, add these methods to `script.js`:
+
+```
+    previousComic: function() {
+      this.number = this.current.num - 1;
+    },
+    nextComic: function() {
+      this.number = this.current.num + 1;
+    },
+```
+
+Note how simple the `previousComic` and `nextComic` methods are. They just need to update `number`. However, we need to tell Vue to fetch the new comic whenever the number changes. To do this, add a watcher in `script.js`, right after the computed properties:
+
+```
+  watch: {
+    number: function(value,oldvalue) {
+      this.xkcd();
+    },
+  },
+```
+
+The watcher is called every time the value of `number` changes. 
+
+You should now have working navigation buttons.
+
+## Navigating to a random comic
+
+We'll now add another button to navigate to a random comic. To do this, add the button after the other buttons
+in `index.html`:
+
+```
+      <p>
+	<button v-on:click="randomComic">Random</button>
+      </p>
+```
+
+This calls a method when clicked, and we need to add that method to `script.js`:
+
+```
+    getRandom: function(min, max) {
+      min = Math.ceil(min);
+      max = Math.floor(max);
+      return Math.floor(Math.random() * (max - min + 1)) + min; //The maximum and minimum are inclusive 
+    },
+    randomComic: function() {
+      this.number = this.getRandom(this.max);
+    },
+```
+
+This will choose a random integer between 1 and the maximum number supported by XKCD, and set `number` to this new number.
+Given our previous logic, the new comic will be fetched automatically.
+
+To make this work, we need to keep track of the `max`. Add that to the data:
+
+```
+  data: {
+    number: '',
+    max: '',
+    current: {},
+    loading: true,
+  },
+```
+
+Then modify the watcher:
+
+```
+  watch: {
+    number: function(value,oldvalue) {
+      if (oldvalue === '') {
+	this.max = value;
+      } else {
+	this.xkcd();
+      }
+    },
+  },
+```
+The `max` is simply the number fetched the first time we load the page.
+
+If you tested the previous code we wrote, you'll notice the Next button doesn't work well when we are viewing
+the latest comic. This is because an error occurs when loading the comic (view the console).  Now that we have a maximum, we can also use it when an error occurs fetching the comic from the API:
+
+```
+      }).catch(err => {
+	this.number = this.max;
+      });
+```
+We'll just load the comic with the largest available number.
+
+## Adding comments
+
+The last feature we'll ad is the ability for people to add comments. We won't require people to login yet, because we haven't covered authentication yet and don't have a server to provide authentication of users. So we'll just build a commenting front end.
+
+In `index.html`, add the following right after the comic, still inside the div with the `v-else`:
+
+```
+	<h3>Add a Comment</h3>
+	<form v-on:submit.prevent="addComment">
+	  <input v-model="addedName" placeholder="Name"></p>
+	  <textarea v-model="addedComment"></textarea>
+	  <br/>
+	  <button type="submit">Comment</button>
+	</form>
+	<h3>Commments</h3>
+	<div v-for="comment in comments[number]">
+	  <hr>
+	  <p>{{comment.text}}</p>
+	  <p><i>-- {{comment.author}}</i></p>
+	</div>
+```
+This adds a comment form, plus code to display all comments left for this comic. Notice that comments are going to use an object, with an array of comments for each comic number.
+
+In `script.js`, add some new variables of data:
+
+```
+    addedName: '',
+    addedComment: '',
+    comments: {},
+```
+
+The `addedName` and `addedComment` variables are used in the comment form. The `comments` variable is used to store all the comments.
+
+Then add the `addComment` method:
+
+```
+addComment: function() {
+      if (!(this.number in this.comments))
+	Vue.set(app.comments, this.number, new Array);
+      this.comments[this.number].push({author:this.addedName,text:this.addedComment});
+      this.addedName = '';
+      this.addedComment = '';
+    },
+```
+
+This method needs to add a new array to the `comments` object whenever the first comment is made for a given comic.
+We can't add it the usual way because Vue has to be able to track changes to `comments`. Instead, we have to use `Vue.set` to add the array.
+
+Once this is done, we can use standard JavaScript to push the new comment into the array.
+
+You should now have comments working, with separate comments for each comment.
