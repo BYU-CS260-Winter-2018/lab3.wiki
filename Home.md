@@ -267,7 +267,7 @@ In `index.html`, add the following right after the comic, still inside the div w
 	  <br/>
 	  <button type="submit">Comment</button>
 	</form>
-	<h3>Commments</h3>
+	<h3>Comments</h3>
 	<div v-for="comment in comments[number]">
 	  <hr>
 	  <p>{{comment.text}}</p>
