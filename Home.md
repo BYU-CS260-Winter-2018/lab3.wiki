@@ -210,7 +210,7 @@ This calls a method when clicked, and we need to add that method to `script.js`:
       return Math.floor(Math.random() * (max - min + 1)) + min; //The maximum and minimum are inclusive 
     },
     randomComic: function() {
-      this.number = this.getRandom(this.max);
+      this.number = this.getRandom(1, this.max);
     },
 ```
 
